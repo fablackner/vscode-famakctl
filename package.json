@@ -3,7 +3,7 @@
   "displayName": "famakctl",
   "description": "Shortcuts and custom commands for the Famak keyboard layout",
   "publisher": "fablackner",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -13,127 +13,162 @@
     "vscode": "^1.81.0"
   },
   "categories": [
+    "Keymaps",
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": [ ],
   "main": "./extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "famakctl.downWithFocus",
-        "title": "famakctl down with focus"
-      },
-      {
-        "command": "famakctl.upWithFocus",
-        "title": "famakctl up with focus"
-      },
-      {
-        "command": "famakctl.focusFirstEditorGroup",
-        "title": "famakctl focus first editor group"
-      },
-      {
-        "command": "famakctl.focusFirstEditorGroupFast",
-        "title": "famakctl focus first editor group fast"
-      },
-      {
-        "command": "famakctl.focusSecondEditorGroup",
-        "title": "famakctl focus second editor group"
-      },
-      {
-        "command": "famakctl.focusSecondEditorGroupFast",
-        "title": "famakctl focus second editor group fast"
-      },
-      {
-        "command": "famakctl.focusTerminal",
-        "title": "famakctl focus terminal"
-      },
-      {
-        "command": "famakctl.lookDown",
-        "title": "look down to Cursor"
+        "command": "famakctl.lookTop",
+        "title": "Look Top (Current Line To Top)",
+        "category": "famakctl"
       },
       {
         "command": "famakctl.lookMiddle",
-        "title": "look middle to Cursor"
-      },
-      {
-        "command": "famakctl.lookTop",
-        "title": "look top to Cursor"
+        "title": "Look Middle (Center Current Line)",
+        "category": "famakctl"
       },
       {
         "command": "famakctl.lookUp",
-        "title": "look up to Cursor"
+        "title": "Look Up",
+        "category": "famakctl"
       },
       {
-        "command": "famakctl.moveCursorConditionalDown",
-        "title": "move cursor conditional down"
-      },
-      {
-        "command": "famakctl.moveCursorConditionalUp",
-        "title": "move cursor conditional up"
-      },
-      {
-        "command": "famakctl.moveDown",
-        "title": "move down to Cursor"
+        "command": "famakctl.lookDown",
+        "title": "Look Down",
+        "category": "famakctl"
       },
       {
         "command": "famakctl.moveUp",
-        "title": "move up to Cursor"
+        "title": "Move Viewport And Cursor Up",
+        "category": "famakctl"
       },
       {
-        "command": "famakctl.placeCursorUp",
-        "title": "place cursor up"
-      },
-      {
-        "command": "famakctl.revealCellAtTop",
-        "title": "notebook cell reveal at top"
-      },
-      {
-        "command": "famakctl.revealCellInCenter",
-        "title": "notebook cell reveal in center"
-      },
-      {
-        "command": "famakctl.selectCellAtTop",
-        "title": "notebook cell select at top"
-      },
-      {
-        "command": "famakctl.selectLineWithPreviousBreakDown",
-        "title": "Select Line With Previous Break down"
-      },
-      {
-        "command": "famakctl.selectLineWithPreviousBreakUp",
-        "title": "Select Line With Previous Break up"
-      },
-      {
-        "command": "famakctl.showPanelFromFirstEditorGroup",
-        "title": "famakctl show panel from first editor group"
-      },
-      {
-        "command": "famakctl.showPanelFromSecondEditorGroup",
-        "title": "famakctl show panel from second editor group"
-      },
-      {
-        "command": "famakctl.scrollFastDown",
-        "title": "scroll down"
-      },
-      {
-        "command": "famakctl.scrollFastUp",
-        "title": "scroll up"
-      },
-      {
-        "command": "famakctl.cellScrollDown",
-        "title": "notebook cell scroll down"
-      },
-      {
-        "command": "famakctl.cellScrollUp",
-        "title": "notebook cell scroll up"
-      },
-      {
-        "command": "famakctl.scrollDown",
-        "title": "scroll down"
+        "command": "famakctl.moveDown",
+        "title": "Move Viewport And Cursor Down",
+        "category": "famakctl"
       },
       {
         "command": "famakctl.scrollUp",
-        "title": "scroll up"
+        "title": "Smooth Scroll Up",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.scrollDown",
+        "title": "Smooth Scroll Down",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.scrollFastUp",
+        "title": "Fast Scroll Up",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.scrollFastDown",
+        "title": "Fast Scroll Down",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.placeCursorUp",
+        "title": "Place Cursor Near Top Of Viewport",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.placeCursorMiddle",
+        "title": "Place Cursor In Middle Of Viewport",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.moveCursorConditionalUp",
+        "title": "Move Cursor Conditional Up",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.moveCursorConditionalDown",
+        "title": "Move Cursor Conditional Down",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.selectLineWithPreviousBreakUp",
+        "title": "Select Line With Previous Break Up",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.selectLineWithPreviousBreakDown",
+        "title": "Select Line With Previous Break Down",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.focusFirstEditorGroup",
+        "title": "Focus First Editor Group (Hide Chrome)",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.focusFirstEditorGroupFast",
+        "title": "Focus First Editor Group (Fast)",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.focusSecondEditorGroup",
+        "title": "Focus Second Editor Group (Hide Chrome)",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.focusSecondEditorGroupFast",
+        "title": "Focus Second Editor Group (Fast)",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.showPanelFromFirstEditorGroup",
+        "title": "Show Panel From First Editor Group",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.showPanelFromSecondEditorGroup",
+        "title": "Show Panel From Second Editor Group",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.focusTerminal",
+        "title": "Focus Maximized Terminal",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.upWithFocus",
+        "title": "Focus Previous List Item And Preview",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.downWithFocus",
+        "title": "Focus Next List Item And Preview",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.revealCellAtTop",
+        "title": "Reveal Notebook Cell At Top",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.revealCellInCenter",
+        "title": "Reveal Notebook Cell In Center",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.selectCellAtTop",
+        "title": "Select Top Visible Notebook Cell",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.cellScrollUp",
+        "title": "Scroll Notebook Up One Cell",
+        "category": "famakctl"
+      },
+      {
+        "command": "famakctl.cellScrollDown",
+        "title": "Scroll Notebook Down One Cell",
+        "category": "famakctl"
       }
     ],
     "configuration": {
@@ -141,18 +176,21 @@
       "properties": {
         "famakctl.offset": {
           "type": "number",
-          "default": "0",
-          "description": "Offset when looking up/down"
+          "default": 0,
+          "minimum": 0,
+          "description": "Lines kept between the cursor and the viewport edge by Look Up / Look Down."
         },
         "famakctl.distance": {
           "type": "number",
-          "default": "10",
-          "description": "Amount of distance to scroll"
+          "default": 10,
+          "minimum": 1,
+          "description": "Lines travelled per step by Fast Scroll and Move Viewport And Cursor."
         },
         "famakctl.scrollDistance": {
           "type": "number",
-          "default": "200",
-          "description": "Amount of distance to smooth scroll"
+          "default": 200,
+          "minimum": 1,
+          "description": "Single-line steps performed by Smooth Scroll Up / Smooth Scroll Down."
         }
       }
     },
@@ -329,10 +367,6 @@
         "key": "f12",
         "command": "-editor.action.revealDefinition",
         "when": "editorHasDefinitionProvider && editorTextFocus && !isInEmbeddedEditor"
-      },
-      {
-        "key": "alt+home",
-        "command": "editor.action.commentLine"
       },
       {
         "key": "ctrl+shift+oem_period",
@@ -627,10 +661,6 @@
         "command": "editor.action.commentLine"
       },
       {
-        "key": "alt+home",
-        "command": "-editor.action.commentLine"
-      },
-      {
         "key": "alt+end",
         "command": "editor.action.smartSelect.expand",
         "when": "editorTextFocus"
@@ -840,11 +870,6 @@
         "key": "ctrl+i",
         "command": "-inlineChat.start",
         "when": "editorFocus && inlineChatHasProvider && inlineChatPossible && !editorReadonly && !editorSimpleInput"
-      },
-      {
-        "key": "f12",
-        "command": "-editor.action.revealDefinition",
-        "when": "editorHasDefinitionProvider && editorTextFocus"
       },
       {
         "key": "ctrl+f12",

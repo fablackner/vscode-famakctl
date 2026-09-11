@@ -1,341 +1,264 @@
 const vscode = require("vscode");
 
-function activate(context) {
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.lookDown', () => look('down')));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.lookUp', () => look('up')));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.lookMiddle', () => lookMiddle()));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.lookTop', () => lookTop()));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.moveDown', () => move('down')));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.moveUp', () => move('up')));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.scrollDown', () => scroll('down')));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.scrollUp', () => scroll('up')));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.scrollFastDown', () => fastScroll('down')));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.scrollFastUp', () => fastScroll('up')));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.placeCursorUp', () => placeCursorUp()));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.moveCursorConditionalUp', () => moveCursorConditional("up", 3)));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.moveCursorConditionalDown', () => moveCursorConditional("down", 3)));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.selectLineWithPreviousBreakDown', () => selectLineWithPreviousBreakDown()));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.selectLineWithPreviousBreakUp', () => selectLineWithPreviousBreakUp()));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.revealCellAtTop', () => revealCellAtTop()));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.revealCellInCenter', () => revealCellInCenter()));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.cellScrollUp', () => cellScrollUp()));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.cellScrollDown', () => cellScrollDown()));
-    context.subscriptions.push(vscode.commands.registerCommand('famakctl.selectCellAtTop', () => selectCellAtTop()));
-    registerSequenceCommand(context, 'famakctl.upWithFocus', [
+/** Lines between the top of the viewport and the cursor placed by `placeCursorUp`. */
+const CURSOR_UP_OFFSET = 11;
+
+/** Lines moved per step by the conditional cursor commands. */
+const CONDITIONAL_STEP = 3;
+
+/** Commands backed by a plain handler function. */
+const HANDLERS = {
+    'famakctl.lookDown': () => look('down'),
+    'famakctl.lookUp': () => look('up'),
+    'famakctl.lookMiddle': () => revealCurrentLine('center'),
+    'famakctl.lookTop': () => revealCurrentLine('top'),
+    'famakctl.moveDown': () => move('down'),
+    'famakctl.moveUp': () => move('up'),
+    'famakctl.scrollDown': () => scroll('down'),
+    'famakctl.scrollUp': () => scroll('up'),
+    'famakctl.scrollFastDown': () => fastScroll('down'),
+    'famakctl.scrollFastUp': () => fastScroll('up'),
+    'famakctl.placeCursorUp': () => placeCursorUp(),
+    'famakctl.placeCursorMiddle': () => placeCursorMiddle(),
+    'famakctl.moveCursorConditionalDown': () => moveCursorConditional('down'),
+    'famakctl.moveCursorConditionalUp': () => moveCursorConditional('up'),
+    'famakctl.selectLineWithPreviousBreakDown': () => selectLineWithPreviousBreak('down'),
+    'famakctl.selectLineWithPreviousBreakUp': () => selectLineWithPreviousBreak('up'),
+    'famakctl.revealCellAtTop': () => revealSelectedCell(vscode.NotebookEditorRevealType.AtTop),
+    'famakctl.revealCellInCenter': () => revealSelectedCell(vscode.NotebookEditorRevealType.InCenter),
+    'famakctl.cellScrollDown': () => cellScroll(1),
+    'famakctl.cellScrollUp': () => cellScroll(-1),
+    'famakctl.selectCellAtTop': () => selectCellAtTop(),
+};
+
+/** Commands that just run a fixed list of other commands in order. */
+const SEQUENCES = {
+    'famakctl.upWithFocus': [
         'list.focusUp',
-        'list.selectAndPreserveFocus'
-    ]);
-    registerSequenceCommand(context, 'famakctl.downWithFocus', [
+        'list.selectAndPreserveFocus',
+    ],
+    'famakctl.downWithFocus': [
         'list.focusDown',
-        'list.selectAndPreserveFocus'
-    ]);
-    registerSequenceCommand(context, 'famakctl.focusFirstEditorGroup', [
-        'workbench.action.maximizeEditorHideSidebar',
-        'workbench.action.closePanel',
-        'workbench.action.closeSidebar',
-        'workbench.action.activityBarLocation.hide',
-        'workbench.action.focusAuxiliaryBar',
+        'list.selectAndPreserveFocus',
+    ],
+    'famakctl.focusFirstEditorGroup': [
+        ...hideChrome(),
         'workbench.action.focusFirstEditorGroup',
-        'famakctl.placeCursorUp'
-    ]);
-    registerSequenceCommand(context, 'famakctl.focusFirstEditorGroupFast', [
+        'famakctl.placeCursorUp',
+    ],
+    'famakctl.focusFirstEditorGroupFast': [
         'workbench.action.closePanel',
-        'workbench.action.focusFirstEditorGroup'
-    ]);
-    registerSequenceCommand(context, 'famakctl.focusSecondEditorGroup', [
-        'workbench.action.maximizeEditorHideSidebar',
-        'workbench.action.closePanel',
-        'workbench.action.closeSidebar',
-        'workbench.action.activityBarLocation.hide',
-        'workbench.action.focusAuxiliaryBar',
+        'workbench.action.focusFirstEditorGroup',
+    ],
+    'famakctl.focusSecondEditorGroup': [
+        ...hideChrome(),
         'workbench.action.focusSecondEditorGroup',
-        'famakctl.placeCursorUp'
-    ]);
-    registerSequenceCommand(context, 'famakctl.focusSecondEditorGroupFast', [
+        'famakctl.placeCursorUp',
+    ],
+    'famakctl.focusSecondEditorGroupFast': [
         'workbench.action.closePanel',
-        'workbench.action.focusSecondEditorGroup'
-    ]);
-    registerSequenceCommand(context, 'famakctl.showPanelFromFirstEditorGroup', [
+        'workbench.action.focusSecondEditorGroup',
+    ],
+    'famakctl.showPanelFromFirstEditorGroup': [
         'workbench.action.togglePanel',
-        'workbench.action.focusFirstEditorGroup'
-    ]);
-    registerSequenceCommand(context, 'famakctl.showPanelFromSecondEditorGroup', [
+        'workbench.action.focusFirstEditorGroup',
+    ],
+    'famakctl.showPanelFromSecondEditorGroup': [
         'workbench.action.togglePanel',
-        'workbench.action.focusSecondEditorGroup'
-    ]);
-    registerSequenceCommand(context, 'famakctl.focusTerminal', [
+        'workbench.action.focusSecondEditorGroup',
+    ],
+    'famakctl.focusTerminal': [
         'workbench.action.closeSidebar',
         'workbench.action.closeAuxiliaryBar',
         'workbench.action.activityBarLocation.hide',
         'workbench.action.closePanel',
-        'workbench.action.toggleMaximizedPanel'
-    ]);
+        'workbench.action.toggleMaximizedPanel',
+    ],
+};
+
+/** Collapse everything around the editor so only the editor group is left. */
+function hideChrome() {
+    return [
+        'workbench.action.maximizeEditorHideSidebar',
+        'workbench.action.closePanel',
+        'workbench.action.closeSidebar',
+        'workbench.action.activityBarLocation.hide',
+        'workbench.action.focusAuxiliaryBar',
+    ];
 }
 
-function registerSequenceCommand(context, command, sequence) {
-    context.subscriptions.push(vscode.commands.registerCommand(command, async () => {
-        for (const sequenceCommand of sequence) {
-            await vscode.commands.executeCommand(sequenceCommand);
-        }
-    }));
-}
-
-function look(direction) {
-    const activeTextEditor = vscode.window.activeTextEditor;
-    const offset = vscode.workspace.getConfiguration('famakctl').get('offset');
-
-    if (activeTextEditor) {
-        const currentLineNumber = activeTextEditor.selection.start.line;
-        const lineNumber = direction === 'down' ? currentLineNumber - offset : currentLineNumber + offset;
-        const at = direction === 'down' ? 'top' : 'bottom';
-
-        vscode.commands.executeCommand('revealLine', { lineNumber, at })
-            .then(() => console.log(`Looked ${direction}`), console.error);
-    } else {
-        console.error('No active text editor!');
+function activate(context) {
+    for (const [command, handler] of Object.entries(HANDLERS)) {
+        context.subscriptions.push(vscode.commands.registerCommand(command, handler));
     }
-}
 
-let currentOffsetUpSaved, currentOffsetDownSaved;
-
-function lookOrScroll(direction) {
-    const activeTextEditor = vscode.window.activeTextEditor;
-
-    if (activeTextEditor) {
-        const { start, end } = activeTextEditor.visibleRanges[0];
-        const currentLineNumber = activeTextEditor.selection.start.line;
-        const offset = direction === 'down' ? currentLineNumber - start.line : end.line - currentLineNumber;
-        const offsetSaved = direction === 'down' ? currentOffsetDownSaved : currentOffsetUpSaved;
-
-        if (currentLineNumber >= start.line && currentLineNumber <= end.line) {
-            if (offset === offsetSaved) {
-                fastScroll(direction);
-            } else {
-                look(direction);
-                if (direction === 'down') currentOffsetDownSaved = offset;
-                else currentOffsetUpSaved = offset;
+    for (const [command, sequence] of Object.entries(SEQUENCES)) {
+        context.subscriptions.push(vscode.commands.registerCommand(command, async () => {
+            for (const step of sequence) {
+                await vscode.commands.executeCommand(step);
             }
-        } else {
-            fastScroll(direction);
-        }
-    } else {
-        console.error('No active text editor!');
+        }));
     }
 }
 
-function scroll(direction) {
-    const activeTextEditor = vscode.window.activeTextEditor;
-    const scrollDistance = vscode.workspace.getConfiguration('famakctl').get('scrollDistance');
+function setting(name) {
+    return vscode.workspace.getConfiguration('famakctl').get(name);
+}
 
-    if (activeTextEditor) {
-        let command = direction === 'down' ? 'scrollLineDown' : 'scrollLineUp';
-        let promiseChain = Promise.resolve();
+// --- text editor ---------------------------------------------------------
 
-        for (let i = 0; i < scrollDistance; i++) {
-            promiseChain = promiseChain.then(() => vscode.commands.executeCommand(command));
-        }
+/** Scroll so the cursor ends up `famakctl.offset` lines from the top (down) or bottom (up). */
+function look(direction) {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) return;
 
-        promiseChain.then(() => console.log(`Scrolled ${direction}`)).catch(err => console.error(`Error during scrolling ${direction}:`, err));
-    } else {
-        console.error('No active text editor!');
+    const offset = setting('offset');
+    const current = editor.selection.start.line;
+
+    return vscode.commands.executeCommand('revealLine', {
+        lineNumber: direction === 'down' ? current - offset : current + offset,
+        at: direction === 'down' ? 'top' : 'bottom',
+    });
+}
+
+/** Scroll the current line to `top` or `center` without moving the cursor. */
+function revealCurrentLine(at) {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) return;
+
+    return vscode.commands.executeCommand('revealLine', { lineNumber: editor.selection.start.line, at });
+}
+
+/** Smooth scroll: many single-line steps, so the viewport visibly travels. */
+async function scroll(direction) {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) return;
+
+    const command = direction === 'down' ? 'scrollLineDown' : 'scrollLineUp';
+
+    for (let i = 0; i < setting('scrollDistance'); i++) {
+        await vscode.commands.executeCommand(command);
     }
 }
 
+/** Jump the viewport by `famakctl.distance` lines in one step. */
 function fastScroll(direction) {
-    const activeTextEditor = vscode.window.activeTextEditor;
-    const distance = vscode.workspace.getConfiguration('famakctl').get('distance');
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) return;
 
-    if (activeTextEditor) {
-        vscode.commands.executeCommand('editorScroll', {
-            to: direction,
-            by: "wrappedLine",
-            value: distance
-        }).then(() => console.log(`Fast scrolled ${direction}`), console.error);
-    } else {
-        console.error('No active text editor!');
-    }
+    return vscode.commands.executeCommand('editorScroll', {
+        to: direction,
+        by: 'wrappedLine',
+        value: setting('distance'),
+    });
 }
 
-function move(direction) {
-    const activeTextEditor = vscode.window.activeTextEditor;
-    const distance = vscode.workspace.getConfiguration('famakctl').get('distance');
+/** Move viewport and cursor together by `famakctl.distance` lines. */
+async function move(direction) {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) return;
 
-    if (activeTextEditor) {
-        vscode.commands.executeCommand('editorScroll', { to: direction, by: "wrappedLine", value: distance })
-            .then(() => vscode.commands.executeCommand('cursorMove', { to: direction, by: "wrappedLine", value: distance }))
-            .then(() => console.log(`Moved ${direction}`), console.error);
-    } else {
-        console.error('No active text editor!');
-    }
+    const args = { to: direction, by: 'wrappedLine', value: setting('distance') };
+
+    await vscode.commands.executeCommand('editorScroll', args);
+    await vscode.commands.executeCommand('cursorMove', args);
 }
 
+/** Put the cursor near the top of the viewport, at the end of that line. */
 function placeCursorUp() {
-    const activeTextEditor = vscode.window.activeTextEditor;
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) return;
 
-    if (activeTextEditor) {
-        const offset = 11;
-        const { start } = activeTextEditor.visibleRanges[0];
-        const targetLineNumber = Math.min(start.line + offset - 1, activeTextEditor.document.lineCount - 1);
+    const { start } = editor.visibleRanges[0];
+    const line = Math.min(start.line + CURSOR_UP_OFFSET - 1, editor.document.lineCount - 1);
+    const position = new vscode.Position(line, editor.document.lineAt(line).text.length);
 
-        const lineText = activeTextEditor.document.lineAt(targetLineNumber).text;
-        const newPosition = new vscode.Position(targetLineNumber, lineText.length);
-
-        activeTextEditor.selection = new vscode.Selection(newPosition, newPosition);
-        activeTextEditor.revealRange(new vscode.Range(newPosition, newPosition), vscode.TextEditorRevealType.Default);
-
-        console.log('Placed cursor up');
-    } else {
-        console.error('No active text editor!');
-    }
+    editor.selection = new vscode.Selection(position, position);
+    editor.revealRange(new vscode.Range(position, position), vscode.TextEditorRevealType.Default);
 }
 
+/** Put the cursor in the middle of the viewport. */
 function placeCursorMiddle() {
-    const activeTextEditor = vscode.window.activeTextEditor;
-
-    if (activeTextEditor) {
-        const { start, end } = activeTextEditor.visibleRanges[0];
-
-        const middleLineNumber = Math.floor((start.line + end.line) / 2) + 1;
-        const newPosition = new vscode.Position(middleLineNumber, 0);
-
-        activeTextEditor.selection = new vscode.Selection(newPosition, newPosition);
-
-        console.log('Placed cursor in the middle of the page');
-    } else {
-        console.error('No active text editor!');
-    }
-}
-
-function moveCursorConditional(direction, numberOfLines) {
-    const activeTextEditor = vscode.window.activeTextEditor;
-
-    if (activeTextEditor) {
-        const { start, end } = activeTextEditor.visibleRanges[0];
-        const currentLineNumber = activeTextEditor.selection.start.line;
-
-        if (currentLineNumber >= start.line && currentLineNumber <= end.line) {
-            const commandArgs = {
-                to: direction,
-                by: "wrappedLine",
-                value: numberOfLines
-            };
-
-            vscode.commands.executeCommand('cursorMove', commandArgs);
-        } else {
-            placeCursorMiddle();
-        }
-    } else {
-        console.error('No active text editor!');
-    }
-}
-
-function selectLineWithPreviousBreakUp() {
     const editor = vscode.window.activeTextEditor;
     if (!editor) return;
 
-    const selection = editor.selection;
-    if (selection.isEmpty) {
-        vscode.commands.executeCommand('cursorEnd');
-        vscode.commands.executeCommand('cursorUpSelect');
-        vscode.commands.executeCommand('cursorEndSelect');
-    } else {
-        vscode.commands.executeCommand('cursorUpSelect');
-        vscode.commands.executeCommand('cursorEndSelect');
-    }
+    const { start, end } = editor.visibleRanges[0];
+    const line = Math.min(Math.floor((start.line + end.line) / 2) + 1, editor.document.lineCount - 1);
+    const position = new vscode.Position(line, 0);
+
+    editor.selection = new vscode.Selection(position, position);
 }
 
-function selectLineWithPreviousBreakDown() {
+/**
+ * Step the cursor while it is on screen; once it has scrolled out of view,
+ * bring it back to the middle of the viewport instead.
+ */
+function moveCursorConditional(direction) {
     const editor = vscode.window.activeTextEditor;
     if (!editor) return;
 
-    const selection = editor.selection;
-    if (selection.isEmpty) {
-        vscode.commands.executeCommand('cursorUp');
-        vscode.commands.executeCommand('cursorEnd');
-        vscode.commands.executeCommand('cursorDownSelect');
-        vscode.commands.executeCommand('cursorEndSelect');
-    } else {
-        vscode.commands.executeCommand('cursorDownSelect');
-        vscode.commands.executeCommand('cursorEndSelect');
+    const { start, end } = editor.visibleRanges[0];
+    const current = editor.selection.start.line;
+
+    if (current < start.line || current > end.line) {
+        return placeCursorMiddle();
     }
+
+    return vscode.commands.executeCommand('cursorMove', {
+        to: direction,
+        by: 'wrappedLine',
+        value: CONDITIONAL_STEP,
+    });
 }
 
-function revealCellAtTop() {
-    const notebookEditor = vscode.window.activeNotebookEditor;
-    if (!notebookEditor) {
-        return;
+/** Grow the selection by whole lines, keeping the trailing line break inside it. */
+async function selectLineWithPreviousBreak(direction) {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) return;
+
+    if (editor.selection.isEmpty) {
+        if (direction === 'down') await vscode.commands.executeCommand('cursorUp');
+        await vscode.commands.executeCommand('cursorEnd');
     }
-    const activeRange = notebookEditor.selections[0];
-    notebookEditor.revealRange(activeRange, vscode.NotebookEditorRevealType.AtTop);
+
+    await vscode.commands.executeCommand(direction === 'down' ? 'cursorDownSelect' : 'cursorUpSelect');
+    await vscode.commands.executeCommand('cursorEndSelect');
 }
 
-function revealCellInCenter() {
-    const notebookEditor = vscode.window.activeNotebookEditor;
-    if (!notebookEditor) {
-        return;
-    }
-    const activeRange = notebookEditor.selections[0];
-    notebookEditor.revealRange(activeRange, vscode.NotebookEditorRevealType.InCenter);
+// --- notebook ------------------------------------------------------------
+
+function revealSelectedCell(revealType) {
+    const notebook = vscode.window.activeNotebookEditor;
+    if (!notebook) return;
+
+    notebook.revealRange(notebook.selections[0], revealType);
 }
 
-function cellScrollUp() {
-    const notebookEditor = vscode.window.activeNotebookEditor;
-    if (!notebookEditor) {
-        return;
-    }
-    const visibleRanges = notebookEditor.visibleRanges[0];
-    const targetRange = new vscode.NotebookRange(visibleRanges.start - 1, visibleRanges.start - 1);
-    notebookEditor.revealRange(targetRange, vscode.NotebookEditorRevealType.AtTop);
+/** Scroll the notebook by one cell, without changing the selection. */
+function cellScroll(delta) {
+    const notebook = vscode.window.activeNotebookEditor;
+    if (!notebook) return;
+
+    const visible = notebook.visibleRanges[0];
+    if (!visible) return;
+
+    const index = clampCell(notebook, visible.start + delta);
+    notebook.revealRange(new vscode.NotebookRange(index, index), vscode.NotebookEditorRevealType.AtTop);
 }
 
-function cellScrollDown() {
-    const notebookEditor = vscode.window.activeNotebookEditor;
-    if (!notebookEditor) {
-        return;
-    }
-    const visibleRanges = notebookEditor.visibleRanges[0];
-    const targetRange = new vscode.NotebookRange(visibleRanges.start + 1, visibleRanges.start + 1);
-    notebookEditor.revealRange(targetRange, vscode.NotebookEditorRevealType.AtTop);
-}
-
+/** Select the topmost visible cell. */
 function selectCellAtTop() {
-    const notebookEditor = vscode.window.activeNotebookEditor;
-    if (!notebookEditor) {
-        return;
-    }
-    const visibleRanges = notebookEditor.visibleRanges;
-    if (!visibleRanges || visibleRanges.length === 0) {
-        return;
-    }
-    const firstVisibleRange = visibleRanges[0];
-    const firstCellRange = new vscode.NotebookRange(firstVisibleRange.start, firstVisibleRange.start);
-    notebookEditor.selections = [firstCellRange];
+    const notebook = vscode.window.activeNotebookEditor;
+    if (!notebook) return;
+
+    const visible = notebook.visibleRanges[0];
+    if (!visible) return;
+
+    notebook.selections = [new vscode.NotebookRange(visible.start, visible.start)];
 }
 
-function lookTop() {
-    const activeTextEditor = vscode.window.activeTextEditor;
-
-    if (activeTextEditor) {
-        const currentLineNumber = activeTextEditor.selection.start.line;
-
-        vscode.commands.executeCommand('revealLine', { lineNumber: currentLineNumber, at: 'top' })
-            .then(() => console.log('Moved current line to top'), console.error);
-    } else {
-        console.error('No active text editor!');
-    }
-}
-
-function lookMiddle() {
-    const activeTextEditor = vscode.window.activeTextEditor;
-
-    if (activeTextEditor) {
-        const currentLineNumber = activeTextEditor.selection.start.line;
-
-        vscode.commands.executeCommand('revealLine', { lineNumber: currentLineNumber, at: 'center' })
-            .then(() => console.log('Centered current line'), console.error);
-    } else {
-        console.error('No active text editor!');
-    }
+function clampCell(notebook, index) {
+    return Math.max(0, Math.min(index, notebook.notebook.cellCount - 1));
 }
 
 exports.activate = activate;
