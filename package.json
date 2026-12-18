@@ -3,7 +3,7 @@
   "displayName": "famakctl",
   "description": "Shortcuts and custom commands for the Famak keyboard layout",
   "publisher": "fablackner",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -197,8 +197,7 @@
     "keybindings": [
       {
         "key": "alt+left",
-        "command": "workbench.action.navigateBack",
-        "when": "canNavigateBack"
+        "command": "workbench.action.navigateBackInNavigationLocations"
       },
       {
         "key": "ctrl+alt+-",
@@ -207,8 +206,7 @@
       },
       {
         "key": "alt+right",
-        "command": "workbench.action.navigateForward",
-        "when": "canNavigateForward"
+        "command": "workbench.action.navigateForwardInNavigationLocations"
       },
       {
         "key": "ctrl+shift+-",
@@ -547,11 +545,11 @@
       },
       {
         "key": "ctrl+shift+1",
-        "command": "workbench.action.previousAuxiliaryBarView"
+        "command": "workbench.action.navigateBack"
       },
       {
         "key": "ctrl+shift+2",
-        "command": "workbench.action.nextAuxiliaryBarView"
+        "command": "workbench.action.navigateForward"
       },
       {
         "key": "ctrl+0",
@@ -626,8 +624,12 @@
       },
       {
         "key": "ctrl+l",
-        "command": "famakctl.lookTop",
-        "when": "editorTextFocus"
+        "command": "search.action.focusSearchList"
+      },
+      {
+        "key": "ctrl+l",
+        "command": "list.toggleSelection",
+        "when": "searchViewletFocus && listFocus"
       },
       {
         "key": "ctrl+s",
@@ -831,10 +833,6 @@
         "key": "ctrl+alt+end",
         "command": "famakctl.selectLineWithPreviousBreakDown",
         "when": "editorTextFocus"
-      },
-      {
-        "key": "ctrl+alt+insert",
-        "command": "search.action.focusSearchList"
       },
       {
         "key": "ctrl+alt+tab",

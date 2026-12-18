@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.5
+
+- Bound `alt+left` / `alt+right` to navigate back/forward in navigation locations.
+- Moved `workbench.action.navigateBack` / `workbench.action.navigateForward` to
+  `ctrl+shift+1` / `ctrl+shift+2` (replacing the auxiliary bar view bindings).
+- Rebound `ctrl+l` to `search.action.focusSearchList` (unbinding `ctrl+l` from
+  `famakctl.lookTop` and removing `ctrl+alt+insert`), and to
+  `list.toggleSelection` when focused on the search results list.
+
 ## 0.0.4
 
 - Fixed the Outline view removing the wrong default commands (`-list.focusDown`
